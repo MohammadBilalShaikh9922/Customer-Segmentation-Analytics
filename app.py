@@ -2,29 +2,31 @@
 import streamlit as st
 import pandas as pd
 import plotly.express as px
-import plotly.graph_objects as go
 
-from segmentation import (
-    load_retail_data,
-    prepare_customer_segmentation,
-)
+from segmentation import load_retail_data, prepare_customer_segmentation
 
+
+# =========================================================
+# PAGE CONFIGURATION
+# =========================================================
 
 st.set_page_config(
     page_title="CustomerIQ | Customer Analytics",
-    page_icon="👥",
+    page_icon="📊",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="expanded"
 )
 
 
-# ---------------- PAGE STYLE ----------------
+# =========================================================
+# CUSTOM STYLING
+# =========================================================
 
 st.markdown("""
 <style>
     .stApp {
-        background: #080D18;
-        color: #F1F5F9;
+        background: #080d18;
+        color: #e8eefc;
     }
 
     [data-testid="stSidebar"] {
@@ -33,56 +35,55 @@ st.markdown("""
     }
 
     .hero {
-        background: linear-gradient(120deg, #111C31, #102B39);
-        padding: 32px;
+        padding: 30px;
         border-radius: 18px;
-        border: 1px solid #24465A;
-        margin-bottom: 24px;
+        background: linear-gradient(120deg, #12243c, #172d4d, #153b42);
+        border: 1px solid #31516a;
+        margin-bottom: 25px;
     }
 
     .hero h1 {
-        color: #67E8F9;
-        font-size: 38px;
-        margin-bottom: 8px;
+        font-size: 42px;
+        color: #ffffff;
+        margin-bottom: 5px;
     }
 
     .hero p {
-        color: #CBD5E1;
+        color: #b8c9dc;
         font-size: 16px;
     }
 
-    .metric-card {
-        background: #111C2D;
-        border: 1px solid #263A50;
-        border-radius: 14px;
-        padding: 18px;
-        margin-bottom: 10px;
-    }
-
-    .metric-label {
-        color: #94A3B8;
-        font-size: 13px;
-    }
-
-    .metric-value {
-        color: #67E8F9;
-        font-size: 27px;
+    .hero-label {
+        color: #5ee6b0;
+        font-size: 12px;
         font-weight: 700;
-    }
-
-    .section-title {
-        color: #67E8F9;
-        font-size: 23px;
-        font-weight: 700;
-        margin-top: 20px;
-        margin-bottom: 12px;
+        letter-spacing: 2px;
     }
 
     div[data-testid="stMetric"] {
-        background: #111C2D;
-        padding: 16px;
-        border-radius: 12px;
-        border: 1px solid #263A50;
+        background: #111d2d;
+        border: 1px solid #263b52;
+        padding: 18px;
+        border-radius: 13px;
+    }
+
+    div[data-testid="stMetricLabel"] {
+        color: #9fb2c9;
+    }
+
+    .section-title {
+        color: #dceaff;
+        font-size: 21px;
+        font-weight: 700;
+        margin-top: 15px;
+        margin-bottom: 10px;
+    }
+
+    .footer {
+        text-align: center;
+        color: #8293aa;
+        padding: 25px 0 10px 0;
+        font-size: 13px;
     }
 
     .stButton button {
@@ -92,112 +93,64 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 
-# ---------------- SESSION STATE ----------------
-
-if "analysis" not in st.session_state:
-    st.session_state.analysis = None
-
-if "source_name" not in st.session_state:
-    st.session_state.source_name = None
-
-
-# ---------------- HEADER ----------------
+# =========================================================
+# HEADER
+# =========================================================
 
 st.markdown("""
 <div class="hero">
-    <h1>👥 CustomerIQ</h1>
-    <p>AI-Powered Customer Segmentation & Business Intelligence</p>
+    <div class="hero-label">CUSTOMER INTELLIGENCE PLATFORM</div>
+    <h1>📊 CustomerIQ</h1>
     <p>
-        Discover customer behaviour, identify valuable segments,
-        and turn retail transaction data into actionable insights.
+        Understand customer behaviour, discover valuable segments,
+        and turn retail data into actionable business insights.
     </p>
 </div>
 """, unsafe_allow_html=True)
 
 
-# ---------------- SIDEBAR ----------------
+# =========================================================
+# SIDEBAR
+# =========================================================
 
-st.sidebar.markdown("## CUSTOMERIQ")
-st.sidebar.caption("CUSTOMER ANALYTICS PLATFORM")
-
-st.sidebar.markdown("---")
+st.sidebar.markdown("## ⚙️ Analysis Settings")
+st.sidebar.caption("Configure your customer analytics workspace.")
 
 uploaded_file = st.sidebar.file_uploader(
     "Upload Online Retail Dataset",
     type=["xlsx", "xls", "csv"],
-    help="Upload the UCI Online Retail dataset."
+    help="Upload the UCI Online Retail dataset or another file with the required columns."
 )
 
 n_clusters = st.sidebar.slider(
-    "Number of customer clusters",
+    "Number of Customer Segments",
     min_value=2,
     max_value=8,
-    value=5
+    value=5,
+    step=1
 )
 
 st.sidebar.markdown("---")
-
+st.sidebar.markdown("### 🧠 Analysis Method")
 st.sidebar.info(
-    "Upload a retail transaction dataset to begin "
-    "customer segmentation."
+    "RFM Analysis + K-Means Clustering\n\n"
+    "Recency · Frequency · Monetary"
 )
 
-st.sidebar.caption(
-    "Powered by Python · RFM Analysis · K-Means"
-)
+st.sidebar.markdown("---")
+st.sidebar.caption("CustomerIQ | Customer Segmentation & Analytics")
 
 
-# ---------------- DATA PROCESSING ----------------
+# =========================================================
+# DATASET UPLOAD AND PROCESSING
+# =========================================================
 
-if uploaded_file is not None:
-
-    current_name = uploaded_file.name
-
-    should_process = (
-        st.session_state.analysis is None
-        or st.session_state.source_name != current_name
-        or st.session_state.get("previous_clusters") != n_clusters
-    )
-
-    if should_process:
-
-        try:
-            with st.spinner(
-                "Cleaning transactions and analysing customers..."
-            ):
-
-                uploaded_file.seek(0)
-
-                raw_data = load_retail_data(uploaded_file)
-
-                analysis = prepare_customer_segmentation(
-                    raw_data,
-                    n_clusters=n_clusters
-                )
-
-                st.session_state.analysis = analysis
-                st.session_state.source_name = current_name
-                st.session_state.previous_clusters = n_clusters
-
-        except Exception as error:
-            st.error(f"Unable to process dataset: {error}")
-            st.stop()
-
-else:
-
-    st.session_state.analysis = None
-    st.session_state.source_name = None
-
-
-# ---------------- EMPTY STATE ----------------
-
-if st.session_state.analysis is None:
+if uploaded_file is None:
 
     st.markdown("## Welcome to CustomerIQ")
-
     st.write(
-        "Upload your Online Retail dataset from the sidebar "
-        "to explore customer behaviour and discover customer segments."
+        "Upload your retail transaction dataset to begin customer "
+        "segmentation and business analysis."
     )
 
     st.markdown("### What you can explore")
@@ -205,114 +158,170 @@ if st.session_state.analysis is None:
     col1, col2, col3 = st.columns(3)
 
     with col1:
-        st.info(
-            "**RFM Analysis**\n\n"
-            "Understand customer recency, frequency, and spending."
-        )
+        st.markdown("### 👥 Customer Segments")
+        st.write("Identify customer groups using purchasing behaviour.")
 
     with col2:
-        st.info(
-            "**Customer Clustering**\n\n"
-            "Group customers using the K-Means algorithm."
-        )
+        st.markdown("### 📈 RFM Analysis")
+        st.write("Understand recency, frequency, and monetary value.")
 
     with col3:
-        st.info(
-            "**Business Intelligence**\n\n"
-            "Explore customer segments through interactive charts."
-        )
+        st.markdown("### 📊 Visual Analytics")
+        st.write("Explore interactive charts and customer insights.")
 
-    st.markdown("### Dataset")
+    st.markdown("---")
 
-    st.markdown(
-        "[Download the UCI Online Retail dataset]"
-        "(https://archive.ics.uci.edu/dataset/352/online+retail)"
+    st.markdown("### 📂 Dataset")
+
+    st.write(
+        "You can download the Online Retail dataset from the "
+        "University of California, Irvine."
+    )
+
+    st.link_button(
+        "Download UCI Online Retail Dataset",
+        "https://archive.ics.uci.edu/dataset/352/online+retail"
+    )
+
+    st.info(
+        "Upload the downloaded Excel file using the sidebar to start."
     )
 
     st.stop()
 
 
-# ---------------- RESULTS ----------------
+# Process the uploaded data.
+# Streamlit reruns this section when the cluster count changes.
+try:
+    file_bytes = uploaded_file.getvalue()
 
-analysis = st.session_state.analysis
+    # Use file content as well as settings to detect changed uploads.
+    import hashlib
 
-cleaned = analysis["cleaned_data"]
-rfm = analysis["rfm"]
-segmented = analysis["segmented"]
-summary = analysis["cluster_summary"]
-silhouette = analysis["silhouette"]
+    upload_hash = hashlib.md5(file_bytes).hexdigest()
+    analysis_key = f"{upload_hash}_{n_clusters}"
+
+    if st.session_state.get("analysis_key") != analysis_key:
+
+        with st.spinner("Cleaning data and discovering customer segments..."):
+
+            from io import BytesIO
+
+            file_copy = BytesIO(file_bytes)
+            file_copy.name = uploaded_file.name
+
+            raw_data = load_retail_data(file_copy)
+
+            results = prepare_customer_segmentation(
+                raw_data,
+                n_clusters=n_clusters
+            )
+
+            st.session_state.analysis = results
+            st.session_state.analysis_key = analysis_key
+            st.session_state.source_name = uploaded_file.name
+
+    results = st.session_state.analysis
+
+except Exception as error:
+
+    st.error("Unable to process the uploaded dataset.")
+    st.exception(error)
+    st.stop()
 
 
-# ---------------- METRICS ----------------
+# =========================================================
+# EXTRACT ANALYSIS RESULTS
+# =========================================================
 
-st.markdown("## 📊 Business Overview")
+cleaned_data = results["cleaned_data"]
+rfm = results["rfm"]
+segmented = results["segmented"]
+cluster_summary = results["cluster_summary"]
+silhouette = results["silhouette"]
 
-total_transactions = len(cleaned)
+total_revenue = cleaned_data["TotalAmount"].sum()
+total_transactions = cleaned_data["InvoiceNo"].nunique()
 total_customers = segmented["CustomerID"].nunique()
-total_revenue = cleaned["TotalAmount"].sum()
 average_order_value = (
-    cleaned["TotalAmount"].sum()
-    / cleaned["InvoiceNo"].nunique()
+    total_revenue / total_transactions
+    if total_transactions else 0
 )
 
-c1, c2, c3, c4 = st.columns(4)
-
-c1.metric(
-    "Valid Transactions",
-    f"{total_transactions:,}"
+segment_counts = (
+    segmented["Segment"]
+    .value_counts()
+    .rename_axis("Segment")
+    .reset_index(name="Customers")
 )
 
-c2.metric(
-    "Unique Customers",
-    f"{total_customers:,}"
-)
+st.caption(f"Dataset: {st.session_state.source_name}")
 
-c3.metric(
+
+# =========================================================
+# KEY PERFORMANCE INDICATORS
+# =========================================================
+
+st.markdown("## Business Overview")
+
+m1, m2, m3, m4 = st.columns(4)
+
+m1.metric(
     "Total Revenue",
     f"£{total_revenue:,.2f}"
 )
 
-c4.metric(
+m2.metric(
+    "Total Customers",
+    f"{total_customers:,}"
+)
+
+m3.metric(
+    "Transactions",
+    f"{total_transactions:,}"
+)
+
+m4.metric(
     "Average Order Value",
     f"£{average_order_value:,.2f}"
 )
 
+st.markdown("---")
 
-# ---------------- TABS ----------------
+
+# =========================================================
+# DASHBOARD TABS
+# =========================================================
 
 tab1, tab2, tab3, tab4, tab5 = st.tabs([
-    "📈 Overview",
+    "🏠 Overview",
     "👥 Customer Segments",
-    "🧠 RFM Analysis",
-    "📊 Visual Analytics",
-    "📥 Export Reports",
+    "📊 RFM Analysis",
+    "📈 Visual Analytics",
+    "📥 Export Reports"
 ])
 
 
-# ---------------- OVERVIEW ----------------
+# =========================================================
+# TAB 1 — OVERVIEW
+# =========================================================
 
 with tab1:
 
-    st.markdown("### Customer Analytics Overview")
+    st.markdown("## Business Performance Overview")
 
-    left, right = st.columns(2)
+    col1, col2 = st.columns(2)
 
-    with left:
+    with col1:
 
-        segment_counts = (
-            segmented["Segment"]
-            .value_counts()
-            .reset_index()
-        )
-
-        segment_counts.columns = ["Segment", "Customers"]
+        st.markdown("### Customer Segment Distribution")
 
         fig = px.pie(
             segment_counts,
             names="Segment",
             values="Customers",
             hole=0.55,
-            title="Customer Segment Distribution"
+            title="Customer Distribution"
         )
 
         fig.update_layout(
@@ -323,17 +332,20 @@ with tab1:
 
         st.plotly_chart(fig, use_container_width=True)
 
-    with right:
+    with col2:
 
-        country_sales = (
-            cleaned.groupby("Country")["TotalAmount"]
+        st.markdown("### Revenue by Country")
+
+        country_revenue = (
+            cleaned_data.groupby("Country")["TotalAmount"]
             .sum()
-            .nlargest(10)
+            .sort_values(ascending=False)
+            .head(10)
             .reset_index()
         )
 
         fig = px.bar(
-            country_sales,
+            country_revenue,
             x="TotalAmount",
             y="Country",
             orientation="h",
@@ -346,53 +358,63 @@ with tab1:
 
         fig.update_layout(
             template="plotly_dark",
+            paper_bgcolor="rgba(0,0,0,0)",
+            plot_bgcolor="rgba(0,0,0,0)",
             yaxis={"categoryorder": "total ascending"}
         )
 
         st.plotly_chart(fig, use_container_width=True)
 
-    st.markdown("### Revenue Trend")
+    st.markdown("### Monthly Revenue Trend")
 
-    monthly = cleaned.copy()
+    monthly_revenue = cleaned_data.copy()
 
-    monthly["Month"] = (
-        monthly["InvoiceDate"].dt.to_period("M").astype(str)
+    monthly_revenue["Month"] = (
+        monthly_revenue["InvoiceDate"].dt.to_period("M").astype(str)
     )
 
-    monthly_sales = (
-        monthly.groupby("Month")["TotalAmount"]
+    monthly_revenue = (
+        monthly_revenue.groupby("Month")["TotalAmount"]
         .sum()
         .reset_index()
     )
 
     fig = px.line(
-        monthly_sales,
+        monthly_revenue,
         x="Month",
         y="TotalAmount",
         markers=True,
-        title="Monthly Revenue Trend"
+        title="Monthly Revenue"
     )
 
-    fig.update_layout(template="plotly_dark")
+    fig.update_layout(
+        template="plotly_dark",
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        xaxis_title="Month",
+        yaxis_title="Revenue (£)"
+    )
 
     st.plotly_chart(fig, use_container_width=True)
 
-    st.caption(
-        "Revenue is calculated from valid transaction quantities "
-        "multiplied by unit prices."
-    )
 
-
-# ---------------- CUSTOMER SEGMENTS ----------------
+# =========================================================
+# TAB 2 — CUSTOMER SEGMENTS
+# =========================================================
 
 with tab2:
 
-    st.markdown("### Customer Segmentation")
+    st.markdown("## Customer Segmentation")
 
-    segment_counts = (
+    st.write(
+        "Customers are grouped using their purchasing behaviour "
+        "and RFM characteristics."
+    )
+
+    segment_table = (
         segmented.groupby("Segment")
         .agg(
-            Customers=("CustomerID", "count"),
+            Customers=("CustomerID", "nunique"),
             Average_Recency=("Recency", "mean"),
             Average_Frequency=("Frequency", "mean"),
             Average_Monetary=("Monetary", "mean")
@@ -400,111 +422,127 @@ with tab2:
         .reset_index()
     )
 
+    col1, col2 = st.columns(2)
+
+    with col1:
+
+        st.markdown("### Customer Frequency vs Spending")
+
+        fig = px.scatter(
+            segmented,
+            x="Frequency",
+            y="Monetary",
+            color="Segment",
+            hover_data=["CustomerID", "Recency"],
+            title="Customer Purchasing Behaviour"
+        )
+
+        fig.update_layout(
+            template="plotly_dark",
+            paper_bgcolor="rgba(0,0,0,0)",
+            plot_bgcolor="rgba(0,0,0,0)"
+        )
+
+        st.plotly_chart(fig, use_container_width=True)
+
+    with col2:
+
+        st.markdown("### Customers per Segment")
+
+        fig = px.bar(
+            segment_table,
+            x="Segment",
+            y="Customers",
+            color="Segment",
+            title="Segment Size"
+        )
+
+        fig.update_layout(
+            template="plotly_dark",
+            paper_bgcolor="rgba(0,0,0,0)",
+            plot_bgcolor="rgba(0,0,0,0)",
+            showlegend=False
+        )
+
+        st.plotly_chart(fig, use_container_width=True)
+
+    st.markdown("### Segment Performance Summary")
+
     st.dataframe(
-        segment_counts.round(2),
+        segment_table.round(2),
         use_container_width=True,
         hide_index=True
     )
 
-    st.markdown("### Customer Cluster Distribution")
 
-    fig = px.scatter(
-        segmented,
-        x="Frequency",
-        y="Monetary",
-        color="Segment",
-        size="Monetary",
-        hover_data=["CustomerID", "Recency"],
-        title="Customer Segments: Frequency vs Monetary"
-    )
-
-    fig.update_layout(template="plotly_dark")
-
-    st.plotly_chart(fig, use_container_width=True)
-
-    st.markdown("### Segment Characteristics")
-
-    st.dataframe(
-        summary.reset_index().round(2),
-        use_container_width=True,
-        hide_index=True
-    )
-
-
-# ---------------- RFM ANALYSIS ----------------
+# =========================================================
+# TAB 3 — RFM ANALYSIS
+# =========================================================
 
 with tab3:
 
-    st.markdown("### Recency, Frequency & Monetary Analysis")
+    st.markdown("## RFM Customer Analysis")
 
     st.write(
-        "**Recency:** Number of days since the customer's last purchase."
+        "RFM helps evaluate customers using three important dimensions:"
     )
 
-    st.write(
-        "**Frequency:** Number of distinct invoices purchased by a customer."
-    )
+    col1, col2, col3 = st.columns(3)
 
-    st.write(
-        "**Monetary:** Total amount spent by a customer."
-    )
+    col1.metric("Recency", "Last Purchase")
+    col2.metric("Frequency", "Purchase Count")
+    col3.metric("Monetary", "Total Spending")
 
-    r1, r2, r3 = st.columns(3)
+    st.markdown("### RFM Distribution")
 
-    r1.metric(
-        "Average Recency",
-        f"{rfm['Recency'].mean():.1f} days"
-    )
-
-    r2.metric(
-        "Average Frequency",
-        f"{rfm['Frequency'].mean():.1f}"
-    )
-
-    r3.metric(
-        "Average Monetary",
-        f"£{rfm['Monetary'].mean():,.2f}"
+    rfm_metric = st.selectbox(
+        "Choose RFM Metric",
+        ["Recency", "Frequency", "Monetary"]
     )
 
     fig = px.histogram(
-        rfm,
-        x="Recency",
-        nbins=30,
-        title="Customer Recency Distribution"
+        segmented,
+        x=rfm_metric,
+        color="Segment",
+        nbins=40,
+        title=f"Customer {rfm_metric} Distribution"
     )
 
-    fig.update_layout(template="plotly_dark")
+    fig.update_layout(
+        template="plotly_dark",
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)"
+    )
 
     st.plotly_chart(fig, use_container_width=True)
 
-    fig = px.histogram(
-        rfm,
-        x="Frequency",
-        nbins=30,
-        title="Customer Purchase Frequency"
+    st.markdown("### Average RFM Values by Segment")
+
+    rfm_summary = (
+        segmented.groupby("Segment")[
+            ["Recency", "Frequency", "Monetary"]
+        ]
+        .mean()
+        .round(2)
+        .reset_index()
     )
 
-    fig.update_layout(template="plotly_dark")
-
-    st.plotly_chart(fig, use_container_width=True)
-
-    fig = px.histogram(
-        rfm,
-        x="Monetary",
-        nbins=30,
-        title="Customer Spending Distribution"
+    st.dataframe(
+        rfm_summary,
+        use_container_width=True,
+        hide_index=True
     )
 
-    fig.update_layout(template="plotly_dark")
 
-    st.plotly_chart(fig, use_container_width=True)
-
-
-# ---------------- VISUAL ANALYTICS ----------------
+# =========================================================
+# TAB 4 — VISUAL ANALYTICS
+# =========================================================
 
 with tab4:
 
-    st.markdown("### Customer Intelligence")
+    st.markdown("## Advanced Visual Analytics")
+
+    st.markdown("### 3D Customer Segmentation")
 
     fig = px.scatter_3d(
         segmented,
@@ -513,103 +551,112 @@ with tab4:
         z="Monetary",
         color="Segment",
         hover_data=["CustomerID"],
-        title="3D Customer Segmentation"
-    )
-
-    fig.update_layout(template="plotly_dark")
-
-    st.plotly_chart(fig, use_container_width=True)
-
-    fig = px.bar(
-        segment_counts,
-        x="Segment",
-        y="Customers",
-        color="Segment",
-        title="Customers by Segment"
+        title="3D RFM Customer Clusters"
     )
 
     fig.update_layout(
         template="plotly_dark",
-        showlegend=False
+        paper_bgcolor="rgba(0,0,0,0)"
     )
 
     st.plotly_chart(fig, use_container_width=True)
 
-    st.markdown("### Clustering Quality")
+    st.markdown("### Clustering Model Evaluation")
 
-    if silhouette is not None:
-        st.metric(
-            "Silhouette Score",
-            f"{silhouette:.4f}"
-        )
+    col1, col2 = st.columns(2)
 
-        st.caption(
-            "A higher silhouette score generally indicates "
-            "better separation between clusters. Interpret it "
-            "alongside the segment profiles."
-        )
-    else:
-        st.warning(
-            "Silhouette score could not be calculated."
-        )
+    col1.metric(
+        "Number of Clusters",
+        str(n_clusters)
+    )
+
+    col2.metric(
+        "Silhouette Score",
+        f"{silhouette:.3f}"
+    )
+
+    st.caption(
+        "The silhouette score measures how well-separated the clusters are. "
+        "A higher score generally indicates better-defined clusters."
+    )
+
+    st.markdown("### Cluster Summary")
+
+    st.dataframe(
+        cluster_summary.round(2),
+        use_container_width=True
+    )
 
 
-# ---------------- EXPORT REPORTS ----------------
+# =========================================================
+# TAB 5 — EXPORT REPORTS
+# =========================================================
 
 with tab5:
 
-    st.markdown("### Download Customer Intelligence Reports")
+    st.markdown("## Download Analysis Reports")
 
     st.write(
-        "Export the customer segmentation results for "
-        "further analysis and reporting."
+        "Export your customer segmentation results for "
+        "further analysis and business reporting."
     )
 
-    customer_csv = segmented.to_csv(
-        index=False
-    ).encode("utf-8")
+    report1, report2, report3 = st.columns(3)
 
-    st.download_button(
-        label="⬇️ Download Customer Segmentation Report",
-        data=customer_csv,
-        file_name="customer_segmentation_report.csv",
-        mime="text/csv",
-        use_container_width=True
+    with report1:
+
+        st.markdown("### Customer Segments")
+
+        st.download_button(
+            "⬇️ Download Segmented Customers",
+            data=segmented.to_csv(index=False).encode("utf-8"),
+            file_name="customer_segments.csv",
+            mime="text/csv",
+            use_container_width=True
+        )
+
+    with report2:
+
+        st.markdown("### RFM Report")
+
+        st.download_button(
+            "⬇️ Download RFM Report",
+            data=rfm.to_csv(index=False).encode("utf-8"),
+            file_name="customer_rfm_analysis.csv",
+            mime="text/csv",
+            use_container_width=True
+        )
+
+    with report3:
+
+        st.markdown("### Segment Summary")
+
+        st.download_button(
+            "⬇️ Download Segment Summary",
+            data=cluster_summary.to_csv(index=False).encode("utf-8"),
+            file_name="segment_summary.csv",
+            mime="text/csv",
+            use_container_width=True
+        )
+
+    st.markdown("---")
+
+    st.markdown("### Preview Segmented Customer Data")
+
+    st.dataframe(
+        segmented.head(100),
+        use_container_width=True,
+        hide_index=True
     )
 
-    summary_csv = segment_counts.to_csv(
-        index=False
-    ).encode("utf-8")
 
-    st.download_button(
-        label="⬇️ Download Segment Summary",
-        data=summary_csv,
-        file_name="customer_segment_summary.csv",
-        mime="text/csv",
-        use_container_width=True
-    )
-
-    rfm_csv = rfm.to_csv(
-        index=False
-    ).encode("utf-8")
-
-    st.download_button(
-        label="⬇️ Download RFM Analysis",
-        data=rfm_csv,
-        file_name="customer_rfm_analysis.csv",
-        mime="text/csv",
-        use_container_width=True
-    )
-
-
-# ---------------- FOOTER ----------------
-
-st.markdown("---")
+# =========================================================
+# FOOTER
+# =========================================================
 
 st.markdown("""
-<div style="text-align:center; color:#94A3B8; padding:15px;">
-    <strong style="color:#67E8F9;">CustomerIQ</strong><br>
-    Turning Customer Data into Business Intelligence.<br>
-    Built with Python, Machine Learning and Streamlit.
+<div class="footer">
+    CustomerIQ · Customer Segmentation & Analytics<br>
+    Built with Python, Machine Learning, Streamlit and Plotly
 </div>
 """, unsafe_allow_html=True)
