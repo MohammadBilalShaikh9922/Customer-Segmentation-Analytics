@@ -1,83 +1,106 @@
 
-# 👥 CustomerIQ — Customer Segmentation & Analytics
+# 📊 CustomerIQ — Customer Segmentation & Analytics
 
-### AI-Powered Customer Behaviour Analysis and Business Intelligence
+<p align="center">
+  <strong>Transform retail transaction data into meaningful customer insights using Machine Learning.</strong>
+</p>
 
-![Python](https://img.shields.io/badge/Python-3.12-blue?style=for-the-badge&logo=python)
-![Machine Learning](https://img.shields.io/badge/Machine_Learning-K--Means-00A98F?style=for-the-badge)
-![Streamlit](https://img.shields.io/badge/Framework-Streamlit-FF4B4B?style=for-the-badge&logo=streamlit)
-![Status](https://img.shields.io/badge/Status-Development-orange?style=for-the-badge)
-
-> Transforming retail transaction data into meaningful customer insights.
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3.10%2B-blue?logo=python" />
+  <img src="https://img.shields.io/badge/Machine%20Learning-K--Means-orange" />
+  <img src="https://img.shields.io/badge/Analytics-RFM-purple" />
+  <img src="https://img.shields.io/badge/Dashboard-Streamlit-red?logo=streamlit" />
+  <img src="https://img.shields.io/badge/Status-Development-yellow" />
+</p>
 
 ---
 
-## 🚀 Project Overview
+## 🚀 Overview
 
-CustomerIQ is a customer segmentation and analytics application that analyses retail purchasing behaviour using **RFM analysis and K-Means clustering**.
+**CustomerIQ** is an interactive customer segmentation and retail analytics platform that uses machine learning to identify customer groups based on their purchasing behaviour.
 
-The application groups customers according to:
+The project applies **Recency, Frequency, and Monetary (RFM) analysis** alongside the **K-Means clustering algorithm** to discover customer patterns and generate actionable business insights.
 
-- **Recency:** How recently a customer purchased.
-- **Frequency:** How often a customer purchased.
-- **Monetary:** How much a customer spent.
-
-The goal is to help businesses understand customer behaviour, identify valuable customer groups, and explore purchasing patterns through interactive analytics.
+Users can upload retail transaction datasets, explore customer segments through interactive visualisations, evaluate clustering performance, and export analytical reports.
 
 ## ✨ Key Features
 
-- Retail transaction data upload.
-- Data cleaning and preprocessing.
-- Exploratory Data Analysis.
-- Recency, Frequency and Monetary analysis.
-- K-Means customer clustering.
-- Customer segment profiles.
-- Elbow Method and Silhouette Score analysis.
-- Interactive Plotly visualisations.
-- Revenue and customer analytics.
-- Downloadable customer segmentation reports.
+- 📂 **Dataset Upload:** Upload retail transaction data in Excel or CSV format.
+- 🧹 **Data Preprocessing:** Handle missing values, duplicates, cancelled transactions, and invalid records.
+- 👥 **Customer Segmentation:** Group customers using K-Means clustering.
+- 📊 **RFM Analysis:** Analyse customer recency, frequency, and monetary value.
+- 📈 **Interactive Dashboard:** Explore customer behaviour and business performance.
+- 🌍 **Geographical Insights:** Identify top-performing countries by revenue.
+- 📉 **Revenue Analytics:** Visualise monthly revenue trends.
+- 🧠 **Model Evaluation:** Examine clustering quality using the silhouette score.
+- 📥 **Report Export:** Download customer segments, RFM data, and cluster summaries.
 
 ## 🧠 Machine Learning Methodology
 
-The project follows this workflow:
+### 1. Data Preprocessing
 
-1. Load the retail transaction dataset.
-2. Remove duplicates and invalid records.
-3. Exclude cancelled invoices and non-positive sales.
-4. Calculate customer-level RFM metrics.
-5. Apply log transformation to reduce skew.
-6. Standardise the RFM features.
-7. Train a K-Means clustering model.
-8. Profile and label the resulting customer groups.
-9. Visualise and export customer segments.
+The retail dataset is cleaned before analysis.
 
-### Customer Segmentation
+Processing includes:
 
-The model assigns customers to clusters based on purchasing behaviour.
+- Removing duplicate records.
+- Handling missing customer information.
+- Excluding cancelled invoices.
+- Removing transactions with invalid quantities or prices.
+- Calculating transaction-level revenue.
 
-Example segment names include:
+### 2. RFM Analysis
 
-- Champions
-- Loyal Customers
-- Potential Loyalists
-- Promising Customers
-- Needs Attention
-- At Risk Customers
-- Lost / Low Engagement
+Each customer is evaluated using three important metrics.
 
-Segment names are descriptive labels based on relative cluster profiles, not guaranteed business classifications.
+| Metric | Description |
+|---|---|
+| Recency | Number of days since the customer's last purchase |
+| Frequency | Number of unique invoices associated with the customer |
+| Monetary | Total amount spent by the customer |
 
-## 📊 Analytics Dashboard
+### 3. K-Means Clustering
 
-The Streamlit application contains five main sections:
+The customer RFM features are:
+
+1. Transformed using `log1p` to reduce skewness.
+2. Standardised using `StandardScaler`.
+3. Grouped using the K-Means clustering algorithm.
+
+The dashboard allows users to select between **2 and 8 customer clusters**.
+
+Customer segment labels are assigned using relative RFM characteristics. These labels are descriptive interpretations of the clusters rather than fixed business classifications.
+
+### 4. Model Evaluation
+
+The Silhouette Score is used to evaluate how well-separated the generated customer clusters are.
+
+A higher score generally indicates better-defined clusters.
+
+## 📊 Dashboard Sections
 
 | Section | Description |
 |---|---|
-| Overview | Customer and revenue analytics |
-| Customer Segments | Customer clusters and segment profiles |
-| RFM Analysis | Recency, Frequency and Monetary insights |
-| Visual Analytics | Interactive 2D and 3D charts |
-| Export Reports | Downloadable customer analysis reports |
+| Overview | Revenue, customers, transactions, and business performance |
+| Customer Segments | Customer groups and purchasing behaviour |
+| RFM Analysis | Recency, Frequency, and Monetary distributions |
+| Visual Analytics | Interactive 3D clusters and model evaluation |
+| Export Reports | Download analytical results as CSV files |
+
+## 🛠️ Technology Stack
+
+| Technology | Purpose |
+|---|---|
+| Python | Core programming language |
+| Pandas | Data processing and manipulation |
+| NumPy | Numerical operations |
+| Scikit-learn | Machine learning and clustering |
+| K-Means | Customer segmentation |
+| Plotly | Interactive visualisations |
+| Streamlit | Interactive web dashboard |
+| Matplotlib | Exploratory data analysis |
+| Jupyter | Data exploration and experimentation |
+| OpenPyXL | Excel file processing |
 
 ## 📂 Project Structure
 
@@ -100,124 +123,139 @@ Customer-Segmentation-Analytics/
     └── .gitkeep
 ```
 
-## 🛠️ Technology Stack
-
-| Technology | Purpose |
-|---|---|
-| Python | Core development |
-| Jupyter | Data analysis |
-| Pandas | Data manipulation |
-| NumPy | Numerical computing |
-| Scikit-learn | K-Means clustering |
-| Plotly | Interactive visualisation |
-| Matplotlib | Data visualisation |
-| Seaborn | Statistical visualisation |
-| Streamlit | Interactive dashboard |
-| OpenPyXL | Excel file processing |
-| Git & GitHub | Version control |
-
-## 📥 Dataset
+## 📁 Dataset
 
 This project uses the **Online Retail Dataset** from the UCI Machine Learning Repository.
 
-Dataset source:
+**Dataset:** Online Retail
 
-https://archive.ics.uci.edu/dataset/352/online+retail
+**Source:** University of California, Irvine
 
-The dataset contains retail transactions with invoice details, product information, quantities, dates, prices, customer IDs, and countries.
+🔗 https://archive.ics.uci.edu/dataset/352/online+retail
 
-Upload the Excel file directly through the application.
+The dataset contains retail transaction records, including invoice information, product details, quantities, prices, customer identifiers, and countries.
 
-## ⚙️ Run Locally
+The dataset is not stored in this GitHub repository. Users upload it directly through the dashboard.
 
-### 1. Clone the repository
+## ⚙️ Installation & Setup
+
+### 1. Clone the Repository
 
 ```bash
 git clone https://github.com/MohammadBilalShaikh9922/Customer-Segmentation-Analytics.git
 ```
 
-### 2. Navigate to the project
+### 2. Navigate to the Project Directory
 
 ```bash
 cd Customer-Segmentation-Analytics
 ```
 
-### 3. Create a virtual environment
+### 3. Create a Virtual Environment
 
 ```bash
 python -m venv venv
 ```
 
-### 4. Activate the environment
+Activate it:
 
-Windows:
+**Windows:**
 
 ```bash
 venv\Scripts\activate
 ```
 
-macOS/Linux:
+**Mac/Linux:**
 
 ```bash
 source venv/bin/activate
 ```
 
-### 5. Install dependencies
+### 4. Install Dependencies
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### 6. Start the application
+### 5. Run the Application
 
 ```bash
 streamlit run app.py
 ```
 
-Open:
+The dashboard will open in your browser.
+
+### 6. Upload the Dataset
+
+Download the Online Retail dataset from UCI and upload the Excel file using the dashboard sidebar.
+
+## 📓 Jupyter Analysis
+
+The exploratory analysis is available in:
 
 ```text
-http://localhost:8501
+notebooks/customer_segmentation_analysis.py
 ```
 
-## 📈 Model Evaluation
+This file uses interactive Python cells and can be opened in VS Code or another environment supporting `# %%` cells.
 
-The project explores the clustering quality using:
+It includes:
 
-- **Elbow Method:** Helps identify a suitable number of clusters.
-- **Silhouette Score:** Measures how well-separated the resulting clusters are.
+- Dataset exploration
+- Data cleaning
+- Revenue analysis
+- RFM feature generation
+- K-Means clustering
+- Customer segment visualisation
+- Analytical report exports
 
-The number of clusters can be adjusted from the dashboard.
+## 📥 Exportable Reports
 
-## ⚠️ Important Notes
+CustomerIQ supports downloading:
 
-- The project is an educational customer analytics demonstration.
-- Customer segments depend on the uploaded dataset and selected cluster count.
-- Cluster labels are assigned using relative RFM characteristics.
-- The dataset is historical and does not represent live customer activity.
-- Results should be interpreted in the context of the dataset and business requirements.
+- `customer_segments.csv`
+- `customer_rfm_analysis.csv`
+- `segment_summary.csv`
+
+These reports can be used for further analysis and business reporting.
+
+## ⚠️ Limitations
+
+- The results depend on the quality and completeness of the uploaded transaction data.
+- K-Means requires the number of clusters to be selected in advance.
+- Segment labels are heuristic descriptions of cluster characteristics.
+- The silhouette score evaluates cluster separation, not business profitability.
+- This project is an analytical demonstration and should not be treated as a complete production customer intelligence system.
 
 ## 🔮 Future Improvements
 
-- Advanced RFM scoring and rule-based segmentation.
+- Automated optimal cluster selection.
 - Customer lifetime value estimation.
 - Customer churn prediction.
-- Purchase behaviour forecasting.
-- Automated business recommendations.
-- Model persistence and comparison.
-- More advanced customer analytics.
+- Interactive customer-level recommendations.
+- Advanced customer retention analytics.
+- Automated PDF business reports.
+- More advanced clustering algorithms.
+- Database integration and historical analysis.
 
 ## 👨‍💻 Author
 
 **Mohammad Bilal Shaikh**
 
-Computer Engineering Student | AI & Machine Learning | Data Analytics
+B.E. Computer Engineering Student
 
-- GitHub: https://github.com/MohammadBilalShaikh9922
-- Portfolio: https://mohammad-bilal-portfolio.onrender.com
-- LinkedIn: https://www.linkedin.com/in/mohammad-bilal-shaikh-2a73b3327/
-- Email: bilalshaikh1339@gmail.com
+Marathwada Mitramandal Institute of Technology, Pune
+
+**Areas of Interest:**
+Artificial Intelligence · Machine Learning · Data Science · Data Analytics
+
+<p>
+  <a href="https://github.com/MohammadBilalShaikh9922">GitHub</a> ·
+  <a href="https://www.linkedin.com/in/mohammad-bilal-shaikh-2a73b3327/">LinkedIn</a>
+</p>
 
 ---
 
-**CustomerIQ — Turning Customer Data into Business Intelligence.**
+<p align="center">
+  <strong>CustomerIQ — Turning Customer Data Into Business Intelligence.</strong>
+</p>
