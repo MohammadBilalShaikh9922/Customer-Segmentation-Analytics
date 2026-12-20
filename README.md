@@ -10,8 +10,23 @@
   <img src="https://img.shields.io/badge/Machine%20Learning-K--Means-orange" />
   <img src="https://img.shields.io/badge/Analytics-RFM-purple" />
   <img src="https://img.shields.io/badge/Dashboard-Streamlit-red?logo=streamlit" />
-  <img src="https://img.shields.io/badge/Status-Development-yellow" />
+  <img src="https://img.shields.io/badge/Status-Deployed-brightgreen" />
 </p>
+
+---
+
+## 🌐 Live Demo
+
+<p align="center">
+  <a href="https://customer-segmentation-analytics-n7z4leuyxbdn3nvbpobef5.streamlit.app/">
+    <img src="https://img.shields.io/badge/🚀_Launch-CustomerIQ_Dashboard-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white" />
+  </a>
+</p>
+
+**Live Application:**  
+https://customer-segmentation-analytics-n7z4leuyxbdn3nvbpobef5.streamlit.app/
+
+Explore customer segmentation, RFM analysis, interactive visualisations, and downloadable reports directly in your browser.
 
 ---
 
@@ -247,6 +262,7 @@ B.E. Computer Engineering Student
 Marathwada Mitramandal Institute of Technology, Pune
 
 **Areas of Interest:**
+
 Artificial Intelligence · Machine Learning · Data Science · Data Analytics
 
 <p>
