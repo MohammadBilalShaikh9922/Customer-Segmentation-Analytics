@@ -20,22 +20,20 @@ REQUIRED_COLUMNS = [
 
 
 def load_retail_data(file):
-    """Load an Online Retail Excel or CSV file."""
+    """Load Online Retail Excel or CSV data."""
 
     if isinstance(file, str):
         if file.lower().endswith(".csv"):
-            df = pd.read_csv(file)
-        else:
-            df = pd.read_excel(file)
-    else:
-        filename = getattr(file, "name", "").lower()
+            return pd.read_csv(file)
 
-        if filename.endswith(".csv"):
-            df = pd.read_csv(file)
-        else:
-            df = pd.read_excel(file)
+        return pd.read_excel(file)
 
-    return df
+    filename = getattr(file, "name", "").lower()
+
+    if filename.endswith(".csv"):
+        return pd.read_csv(file)
+
+    return pd.read_excel(file)
 
 
 def clean_retail_data(df):
@@ -54,20 +52,25 @@ def clean_retail_data(df):
         )
 
     df["InvoiceNo"] = df["InvoiceNo"].astype(str)
+
     df["InvoiceDate"] = pd.to_datetime(
-        df["InvoiceDate"], errors="coerce"
+        df["InvoiceDate"],
+        errors="coerce"
     )
 
     df["Quantity"] = pd.to_numeric(
-        df["Quantity"], errors="coerce"
+        df["Quantity"],
+        errors="coerce"
     )
 
     df["UnitPrice"] = pd.to_numeric(
-        df["UnitPrice"], errors="coerce"
+        df["UnitPrice"],
+        errors="coerce"
     )
 
     df["CustomerID"] = pd.to_numeric(
-        df["CustomerID"], errors="coerce"
+        df["CustomerID"],
+        errors="coerce"
     )
 
     df = df.dropna(
@@ -75,24 +78,21 @@ def clean_retail_data(df):
             "InvoiceDate",
             "Quantity",
             "UnitPrice",
-            "CustomerID",
+            "CustomerID"
         ]
     )
 
     df = df.drop_duplicates()
 
-    # Remove cancelled invoices.
     df = df[
         ~df["InvoiceNo"].str.upper().str.startswith("C")
     ]
 
-    # Keep valid positive sales.
     df = df[
         (df["Quantity"] > 0) &
-        (df["UnitPrice"] > 0)
+        (df["UnitPrice"] > 0) &
+        (df["CustomerID"] > 0)
     ]
-
-    df = df[df["CustomerID"] > 0]
 
     df["CustomerID"] = df["CustomerID"].astype(int)
 
@@ -109,7 +109,7 @@ def clean_retail_data(df):
 
 
 def calculate_rfm(df):
-    """Calculate Recency, Frequency and Monetary values."""
+    """Calculate customer Recency, Frequency and Monetary."""
 
     reference_date = (
         df["InvoiceDate"].max() + pd.Timedelta(days=1)
@@ -123,10 +123,8 @@ def calculate_rfm(df):
             ).days
         ),
         Frequency=("InvoiceNo", "nunique"),
-        Monetary=("TotalAmount", "sum"),
-    )
-
-    rfm = rfm.reset_index()
+        Monetary=("TotalAmount", "sum")
+    ).reset_index()
 
     rfm = rfm[
         (rfm["Frequency"] > 0) &
@@ -137,7 +135,7 @@ def calculate_rfm(df):
 
 
 def assign_segment_names(cluster_summary):
-    """Give clusters meaningful names based on RFM behaviour."""
+    """Assign descriptive names based on relative RFM behaviour."""
 
     ordered = cluster_summary.sort_values(
         "BusinessScore",
@@ -152,7 +150,7 @@ def assign_segment_names(cluster_summary):
         "Needs Attention",
         "At Risk Customers",
         "Lost / Low Engagement",
-        "Other Customers",
+        "Other Customers"
     ]
 
     mapping = {}
@@ -167,18 +165,20 @@ def assign_segment_names(cluster_summary):
     return mapping
 
 
-def perform_segmentation(rfm, n_clusters=5, random_state=42):
+def perform_segmentation(
+    rfm,
+    n_clusters=5,
+    random_state=42
+):
     """Apply K-Means clustering to RFM customer data."""
 
     if len(rfm) < n_clusters:
         raise ValueError(
-            f"At least {n_clusters} customers are needed "
-            "for this cluster count."
+            f"At least {n_clusters} customers are required."
         )
 
     result = rfm.copy()
 
-    # Reduce the effect of highly skewed monetary/frequency values.
     features = result[
         ["Recency", "Frequency", "Monetary"]
     ].copy()
@@ -186,6 +186,7 @@ def perform_segmentation(rfm, n_clusters=5, random_state=42):
     features = np.log1p(features)
 
     scaler = StandardScaler()
+
     scaled_features = scaler.fit_transform(features)
 
     model = KMeans(
@@ -194,24 +195,26 @@ def perform_segmentation(rfm, n_clusters=5, random_state=42):
         n_init=10
     )
 
-    result["Cluster"] = model.fit_predict(scaled_features)
+    result["Cluster"] = model.fit_predict(
+        scaled_features
+    )
 
     cluster_summary = result.groupby("Cluster").agg(
         Recency=("Recency", "mean"),
         Frequency=("Frequency", "mean"),
         Monetary=("Monetary", "mean"),
-        CustomerCount=("CustomerID", "count"),
+        CustomerCount=("CustomerID", "count")
     )
 
-    # Higher frequency and monetary value are desirable.
-    # Lower recency is desirable.
     cluster_summary["BusinessScore"] = (
         -cluster_summary["Recency"].rank(pct=True)
         + cluster_summary["Frequency"].rank(pct=True)
         + cluster_summary["Monetary"].rank(pct=True)
     )
 
-    segment_mapping = assign_segment_names(cluster_summary)
+    segment_mapping = assign_segment_names(
+        cluster_summary
+    )
 
     result["Segment"] = result["Cluster"].map(
         segment_mapping
@@ -219,20 +222,20 @@ def perform_segmentation(rfm, n_clusters=5, random_state=42):
 
     silhouette = None
 
-    if n_clusters > 1 and len(result) > n_clusters:
-        try:
-            silhouette = silhouette_score(
-                scaled_features,
-                result["Cluster"]
-            )
-        except ValueError:
-            silhouette = None
+    if len(result) > n_clusters:
+        silhouette = silhouette_score(
+            scaled_features,
+            result["Cluster"]
+        )
 
     return result, cluster_summary, silhouette
 
 
-def prepare_customer_segmentation(df, n_clusters=5):
-    """Run the full data cleaning and segmentation pipeline."""
+def prepare_customer_segmentation(
+    df,
+    n_clusters=5
+):
+    """Execute the complete customer segmentation pipeline."""
 
     cleaned = clean_retail_data(df)
 
@@ -240,8 +243,8 @@ def prepare_customer_segmentation(df, n_clusters=5):
 
     if len(rfm) < n_clusters:
         raise ValueError(
-            "The dataset contains fewer customers than the "
-            "selected number of clusters."
+            "The dataset contains fewer customers than "
+            "the selected number of clusters."
         )
 
     segmented, summary, silhouette = perform_segmentation(
@@ -254,5 +257,5 @@ def prepare_customer_segmentation(df, n_clusters=5):
         "rfm": rfm,
         "segmented": segmented,
         "cluster_summary": summary,
-        "silhouette": silhouette,
+        "silhouette": silhouette
     }
