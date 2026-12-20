@@ -568,7 +568,7 @@ st.sidebar.caption("CustomerIQ · Analytics Platform")
 # HERO HEADER
 # =========================================================
 
-st.markdown(
+st.html(
     """
     <div class="hero">
         <div class="hero-tag">
@@ -590,8 +590,7 @@ st.markdown(
             <span class="hero-chip">● Live Dashboard</span>
         </div>
     </div>
-    """,
-    unsafe_allow_html=True,
+    """
 )
 
 
