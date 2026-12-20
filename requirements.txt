@@ -1,1 +1,10 @@
-
+streamlit
+pandas
+numpy
+scikit-learn
+plotly
+matplotlib
+seaborn
+openpyxl
+jupyter
+notebook
