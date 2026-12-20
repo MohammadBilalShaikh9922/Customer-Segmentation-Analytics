@@ -1,9 +1,16 @@
 
+import hashlib
+from io import BytesIO
+
 import streamlit as st
 import pandas as pd
 import plotly.express as px
+import plotly.graph_objects as go
 
-from segmentation import load_retail_data, prepare_customer_segmentation
+from segmentation import (
+    load_retail_data,
+    prepare_customer_segmentation
+)
 
 
 # =========================================================
@@ -11,7 +18,7 @@ from segmentation import load_retail_data, prepare_customer_segmentation
 # =========================================================
 
 st.set_page_config(
-    page_title="CustomerIQ | Customer Analytics",
+    page_title="CustomerIQ | Intelligence Dashboard",
     page_icon="📊",
     layout="wide",
     initial_sidebar_state="expanded"
@@ -19,92 +26,517 @@ st.set_page_config(
 
 
 # =========================================================
-# CUSTOM STYLING
+# DESIGN SYSTEM
+# =========================================================
+
+BG = "#070b0a"
+PANEL = "#101916"
+GREEN = "#53f5a1"
+MUTED = "#91a59a"
+
+SEGMENT_COLORS = [
+    "#53f5a1",
+    "#42b9ff",
+    "#b58aff",
+    "#ffbd69",
+    "#ff718b",
+    "#63e0d5",
+    "#c4e66b",
+    "#a6a6ff"
+]
+
+
+# =========================================================
+# CUSTOM CSS
 # =========================================================
 
 st.markdown("""
 <style>
-    .stApp {
-        background: #080d18;
-        color: #e8eefc;
-    }
 
-    [data-testid="stSidebar"] {
-        background: #101827;
-        border-right: 1px solid #263449;
-    }
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap');
 
+:root {
+    --bg: #070b0a;
+    --panel: #101916;
+    --panel2: #14221b;
+    --green: #53f5a1;
+    --text: #edf8f0;
+    --muted: #91a59a;
+    --border: rgba(83,245,161,0.13);
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+.stApp {
+    background:
+        radial-gradient(ellipse at 10% 0%, rgba(36,130,78,0.13), transparent 35%),
+        radial-gradient(ellipse at 90% 10%, rgba(31,103,83,0.10), transparent 32%),
+        #070b0a;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+}
+
+/* Subtle background grid */
+
+.stApp::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.17;
+    background-image:
+        linear-gradient(rgba(83,245,161,0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(83,245,161,0.035) 1px, transparent 1px);
+    background-size: 42px 42px;
+}
+
+/* Main content */
+
+.block-container {
+    padding-top: 2rem;
+    padding-bottom: 3rem;
+    max-width: 1550px;
+    position: relative;
+    z-index: 1;
+}
+
+/* Sidebar */
+
+[data-testid="stSidebar"] {
+    background: linear-gradient(180deg, #0d1712, #080e0b);
+    border-right: 1px solid rgba(83,245,161,0.13);
+}
+
+[data-testid="stSidebar"] * {
+    color: #dcebe1;
+}
+
+[data-testid="stSidebar"] h2 {
+    font-family: 'Space Grotesk', sans-serif;
+    letter-spacing: -0.5px;
+}
+
+/* Hero */
+
+.hero {
+    position: relative;
+    overflow: hidden;
+    padding: 34px 36px;
+    border: 1px solid rgba(83,245,161,0.22);
+    border-radius: 22px;
+    background:
+        radial-gradient(circle at 85% 20%, rgba(83,245,161,0.17), transparent 30%),
+        linear-gradient(120deg, #102018, #101b17 50%, #11241b);
+    margin-bottom: 25px;
+    box-shadow: 0 15px 60px rgba(0,0,0,0.25);
+}
+
+.hero::after {
+    content: "";
+    position: absolute;
+    width: 280px;
+    height: 280px;
+    right: -100px;
+    top: -150px;
+    border: 1px solid rgba(83,245,161,0.2);
+    border-radius: 50%;
+    box-shadow:
+        0 0 0 35px rgba(83,245,161,0.025),
+        0 0 0 70px rgba(83,245,161,0.02);
+    pointer-events: none;
+}
+
+.hero-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 12px;
+    border-radius: 30px;
+    border: 1px solid rgba(83,245,161,0.25);
+    background: rgba(83,245,161,0.07);
+    color: #7dffbb;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 2px;
+}
+
+.live-dot {
+    width: 7px;
+    height: 7px;
+    display: inline-block;
+    background: #53f5a1;
+    border-radius: 50%;
+    box-shadow: 0 0 12px #53f5a1;
+    animation: pulse 1.8s infinite;
+}
+
+@keyframes pulse {
+    0%, 100% { opacity: 1; box-shadow: 0 0 12px #53f5a1; }
+    50% { opacity: .45; box-shadow: 0 0 3px #53f5a1; }
+}
+
+.hero h1 {
+    font-family: 'Space Grotesk', sans-serif;
+    color: white;
+    font-size: clamp(36px, 5vw, 56px);
+    font-weight: 700;
+    letter-spacing: -2px;
+    margin: 18px 0 6px 0;
+}
+
+.hero h1 span {
+    color: #53f5a1;
+}
+
+.hero p {
+    color: #a9bdb0;
+    font-size: 15px;
+    max-width: 680px;
+    line-height: 1.7;
+}
+
+.hero-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin-top: 20px;
+}
+
+.hero-chip {
+    border: 1px solid rgba(255,255,255,0.09);
+    background: rgba(255,255,255,0.035);
+    color: #c6d8cc;
+    padding: 7px 11px;
+    border-radius: 8px;
+    font-size: 11px;
+}
+
+/* KPI cards */
+
+.kpi-card {
+    position: relative;
+    overflow: hidden;
+    min-height: 145px;
+    padding: 20px;
+    border: 1px solid rgba(83,245,161,0.14);
+    border-radius: 16px;
+    background: linear-gradient(145deg, #132019, #0e1712);
+    transition: all .25s ease;
+}
+
+.kpi-card:hover {
+    transform: translateY(-5px);
+    border-color: rgba(83,245,161,0.6);
+    box-shadow: 0 12px 35px rgba(44,224,128,0.09);
+}
+
+.kpi-card::after {
+    content: "";
+    position: absolute;
+    width: 100px;
+    height: 100px;
+    right: -42px;
+    bottom: -55px;
+    background: rgba(83,245,161,0.09);
+    filter: blur(22px);
+    border-radius: 50%;
+}
+
+.kpi-icon {
+    font-size: 19px;
+    margin-bottom: 10px;
+}
+
+.kpi-label {
+    color: #92a69a;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+.kpi-value {
+    color: #f0fff5;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: clamp(22px, 2.2vw, 30px);
+    font-weight: 700;
+    margin-top: 5px;
+    overflow-wrap: anywhere;
+}
+
+.kpi-caption {
+    color: #6f8b78;
+    font-size: 11px;
+    margin-top: 5px;
+}
+
+/* Section headings */
+
+.section-heading {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 23px;
+    font-weight: 700;
+    color: #edf8f0;
+    margin: 22px 0 5px 0;
+}
+
+.section-subtitle {
+    font-size: 12px;
+    color: #8fa69a;
+    margin-bottom: 18px;
+}
+
+/* Panel */
+
+.info-panel {
+    background: linear-gradient(145deg, #132019, #0e1712);
+    border: 1px solid rgba(83,245,161,0.13);
+    border-radius: 15px;
+    padding: 20px;
+    margin-bottom: 15px;
+}
+
+.info-panel h3 {
+    font-family: 'Space Grotesk', sans-serif;
+    color: #eaf8ee;
+    font-size: 17px;
+    margin: 0 0 8px 0;
+}
+
+.info-panel p {
+    color: #91a59a;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+/* Tabs */
+
+.stTabs [data-baseweb="tab-list"] {
+    gap: 8px;
+    background: #0c1510;
+    border: 1px solid rgba(83,245,161,0.12);
+    border-radius: 12px;
+    padding: 7px;
+    overflow-x: auto;
+}
+
+.stTabs [data-baseweb="tab"] {
+    border-radius: 8px;
+    padding: 10px 15px;
+    color: #9bb0a1;
+    background: transparent;
+    font-size: 12px;
+}
+
+.stTabs [aria-selected="true"] {
+    background: rgba(83,245,161,0.12) !important;
+    color: #75ffb3 !important;
+}
+
+.stTabs [data-baseweb="tab-highlight"] {
+    background: #53f5a1;
+}
+
+/* Buttons */
+
+.stButton button,
+.stDownloadButton button,
+.stLinkButton a {
+    border-radius: 9px !important;
+    border: 1px solid rgba(83,245,161,0.28) !important;
+    background: linear-gradient(110deg, #17452e, #123a28) !important;
+    color: #8bffc0 !important;
+    font-weight: 700 !important;
+    transition: all .2s ease !important;
+}
+
+.stButton button:hover,
+.stDownloadButton button:hover,
+.stLinkButton a:hover {
+    border-color: #53f5a1 !important;
+    box-shadow: 0 0 20px rgba(83,245,161,0.13);
+    transform: translateY(-2px);
+}
+
+/* Inputs */
+
+.stTextInput input,
+.stSelectbox div[data-baseweb="select"],
+.stNumberInput input {
+    background: #101b14 !important;
+    border-color: rgba(83,245,161,0.2) !important;
+    color: white !important;
+}
+
+[data-testid="stFileUploader"] {
+    background: rgba(83,245,161,0.035);
+    border: 1px dashed rgba(83,245,161,0.35);
+    border-radius: 12px;
+    padding: 8px;
+}
+
+/* Dataframes */
+
+[data-testid="stDataFrame"] {
+    border: 1px solid rgba(83,245,161,0.13);
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+/* Metrics fallback */
+
+div[data-testid="stMetric"] {
+    background: #101916;
+    border: 1px solid rgba(83,245,161,0.14);
+    border-radius: 13px;
+    padding: 15px;
+}
+
+/* Alerts */
+
+[data-testid="stAlert"] {
+    border-radius: 12px;
+}
+
+/* Footer */
+
+.footer {
+    border-top: 1px solid rgba(83,245,161,0.12);
+    margin-top: 45px;
+    padding: 25px 0 10px;
+    text-align: center;
+    color: #71887a;
+    font-size: 11px;
+    letter-spacing: .4px;
+}
+
+.footer strong {
+    color: #53f5a1;
+}
+
+/* Mobile */
+
+@media(max-width: 768px) {
     .hero {
-        padding: 30px;
-        border-radius: 18px;
-        background: linear-gradient(120deg, #12243c, #172d4d, #153b42);
-        border: 1px solid #31516a;
-        margin-bottom: 25px;
+        padding: 25px 20px;
     }
 
     .hero h1 {
-        font-size: 42px;
-        color: #ffffff;
-        margin-bottom: 5px;
+        letter-spacing: -1px;
     }
 
-    .hero p {
-        color: #b8c9dc;
-        font-size: 16px;
+    .block-container {
+        padding-left: 1rem;
+        padding-right: 1rem;
     }
 
-    .hero-label {
-        color: #5ee6b0;
-        font-size: 12px;
-        font-weight: 700;
-        letter-spacing: 2px;
+    .kpi-card {
+        min-height: 125px;
     }
+}
 
-    div[data-testid="stMetric"] {
-        background: #111d2d;
-        border: 1px solid #263b52;
-        padding: 18px;
-        border-radius: 13px;
-    }
-
-    div[data-testid="stMetricLabel"] {
-        color: #9fb2c9;
-    }
-
-    .section-title {
-        color: #dceaff;
-        font-size: 21px;
-        font-weight: 700;
-        margin-top: 15px;
-        margin-bottom: 10px;
-    }
-
-    .footer {
-        text-align: center;
-        color: #8293aa;
-        padding: 25px 0 10px 0;
-        font-size: 13px;
-    }
-
-    .stButton button {
-        border-radius: 9px;
-    }
 </style>
 """, unsafe_allow_html=True)
 
 
 # =========================================================
-# HEADER
+# REUSABLE UI FUNCTIONS
+# =========================================================
+
+def section_heading(title, subtitle=""):
+    st.markdown(
+        f"""
+        <div class="section-heading">{title}</div>
+        <div class="section-subtitle">{subtitle}</div>
+        """,
+        unsafe_allow_html=True
+    )
+
+
+def kpi_card(icon, label, value, caption):
+    st.markdown(
+        f"""
+        <div class="kpi-card">
+            <div class="kpi-icon">{icon}</div>
+            <div class="kpi-label">{label}</div>
+            <div class="kpi-value">{value}</div>
+            <div class="kpi-caption">{caption}</div>
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
+
+
+def style_chart(fig, height=370):
+    fig.update_layout(
+        template="plotly_dark",
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        font=dict(
+            family="DM Sans, sans-serif",
+            color="#b5c9bb",
+            size=11
+        ),
+        title_font=dict(
+            family="Space Grotesk, sans-serif",
+            size=16,
+            color="#edf8f0"
+        ),
+        margin=dict(l=15, r=15, t=55, b=15),
+        height=height,
+        hoverlabel=dict(
+            bgcolor="#14221b",
+            bordercolor="#53f5a1",
+            font_color="#ffffff"
+        ),
+        legend=dict(
+            bgcolor="rgba(0,0,0,0)",
+            font=dict(size=10)
+        )
+    )
+
+    fig.update_xaxes(
+        gridcolor="rgba(150,190,160,0.09)",
+        zerolinecolor="rgba(150,190,160,0.1)"
+    )
+
+    fig.update_yaxes(
+        gridcolor="rgba(150,190,160,0.09)",
+        zerolinecolor="rgba(150,190,160,0.1)"
+    )
+
+    return fig
+
+
+# =========================================================
+# HERO HEADER
 # =========================================================
 
 st.markdown("""
 <div class="hero">
-    <div class="hero-label">CUSTOMER INTELLIGENCE PLATFORM</div>
-    <h1>📊 CustomerIQ</h1>
+
+    <div class="hero-tag">
+        <span class="live-dot"></span>
+        CUSTOMER INTELLIGENCE SYSTEM
+    </div>
+
+    <h1>Customer<span>IQ.</span></h1>
+
     <p>
-        Understand customer behaviour, discover valuable segments,
-        and turn retail data into actionable business insights.
+        Decode customer behaviour. Discover valuable segments.
+        Transform retail transactions into intelligent business decisions.
     </p>
+
+    <div class="hero-meta">
+        <span class="hero-chip">✦ Machine Learning</span>
+        <span class="hero-chip">◈ RFM Intelligence</span>
+        <span class="hero-chip">⌁ Interactive Analytics</span>
+        <span class="hero-chip">● Live Dashboard</span>
+    </div>
+
 </div>
 """, unsafe_allow_html=True)
 
@@ -113,17 +545,31 @@ st.markdown("""
 # SIDEBAR
 # =========================================================
 
-st.sidebar.markdown("## ⚙️ Analysis Settings")
-st.sidebar.caption("Configure your customer analytics workspace.")
+st.sidebar.markdown("""
+<div style="padding:10px 0 20px;">
+    <div style="font-size:25px;font-weight:800;color:#53f5a1;">
+        ◈ CustomerIQ
+    </div>
+    <div style="font-size:10px;letter-spacing:2px;color:#82978a;">
+        INTELLIGENCE WORKSPACE
+    </div>
+</div>
+""", unsafe_allow_html=True)
+
+st.sidebar.markdown("### ⚙️ Workspace Settings")
 
 uploaded_file = st.sidebar.file_uploader(
-    "Upload Online Retail Dataset",
+    "Upload retail dataset",
     type=["xlsx", "xls", "csv"],
-    help="Upload the UCI Online Retail dataset or another file with the required columns."
+    help="Upload the UCI Online Retail dataset or a compatible dataset."
 )
 
+st.sidebar.markdown("---")
+
+st.sidebar.markdown("### 🧠 Segmentation Engine")
+
 n_clusters = st.sidebar.slider(
-    "Number of Customer Segments",
+    "Customer cluster count",
     min_value=2,
     max_value=8,
     value=5,
@@ -131,81 +577,110 @@ n_clusters = st.sidebar.slider(
 )
 
 st.sidebar.markdown("---")
-st.sidebar.markdown("### 🧠 Analysis Method")
-st.sidebar.info(
-    "RFM Analysis + K-Means Clustering\n\n"
-    "Recency · Frequency · Monetary"
-)
 
-st.sidebar.markdown("---")
-st.sidebar.caption("CustomerIQ | Customer Segmentation & Analytics")
+st.sidebar.markdown("### 📡 System Information")
+
+st.sidebar.markdown("""
+<div class="info-panel">
+    <p style="margin:0;color:#53f5a1;font-weight:700;">
+        ● ANALYTICS ENGINE
+    </p>
+    <p style="margin:5px 0 0;">
+        RFM + K-Means<br>
+        StandardScaler<br>
+        Interactive Plotly
+    </p>
+</div>
+""", unsafe_allow_html=True)
+
+st.sidebar.caption("CustomerIQ · Analytics Platform")
 
 
 # =========================================================
-# DATASET UPLOAD AND PROCESSING
+# EMPTY STATE
 # =========================================================
 
 if uploaded_file is None:
 
-    st.markdown("## Welcome to CustomerIQ")
-    st.write(
-        "Upload your retail transaction dataset to begin customer "
-        "segmentation and business analysis."
+    section_heading(
+        "Welcome to your intelligence workspace",
+        "Upload a retail dataset to activate the customer analytics engine."
     )
 
-    st.markdown("### What you can explore")
+    st.markdown("""
+    <div class="info-panel">
+        <h3>◈ Your customer intelligence starts here</h3>
+        <p>
+            CustomerIQ analyses retail transactions, discovers customer
+            groups and generates useful insights through machine learning.
+            Upload your dataset to explore the complete analytics workspace.
+        </p>
+    </div>
+    """, unsafe_allow_html=True)
 
     col1, col2, col3 = st.columns(3)
 
     with col1:
-        st.markdown("### 👥 Customer Segments")
-        st.write("Identify customer groups using purchasing behaviour.")
+        st.markdown("""
+        <div class="info-panel">
+            <h3>👥 Customer Discovery</h3>
+            <p>Identify valuable customers and understand purchasing patterns.</p>
+        </div>
+        """, unsafe_allow_html=True)
 
     with col2:
-        st.markdown("### 📈 RFM Analysis")
-        st.write("Understand recency, frequency, and monetary value.")
+        st.markdown("""
+        <div class="info-panel">
+            <h3>📊 RFM Intelligence</h3>
+            <p>Analyse recency, frequency and monetary value.</p>
+        </div>
+        """, unsafe_allow_html=True)
 
     with col3:
-        st.markdown("### 📊 Visual Analytics")
-        st.write("Explore interactive charts and customer insights.")
+        st.markdown("""
+        <div class="info-panel">
+            <h3>📈 Visual Analytics</h3>
+            <p>Explore interactive charts and customer cluster insights.</p>
+        </div>
+        """, unsafe_allow_html=True)
 
-    st.markdown("---")
-
-    st.markdown("### 📂 Dataset")
+    st.markdown("### 📂 Get the dataset")
 
     st.write(
-        "You can download the Online Retail dataset from the "
-        "University of California, Irvine."
+        "Download the Online Retail dataset from the UCI Machine Learning Repository."
     )
 
     st.link_button(
-        "Download UCI Online Retail Dataset",
+        "Download UCI Online Retail Dataset ↗",
         "https://archive.ics.uci.edu/dataset/352/online+retail"
     )
 
-    st.info(
-        "Upload the downloaded Excel file using the sidebar to start."
-    )
+    st.info("Upload your Excel or CSV dataset using the sidebar to begin.")
+
+    st.markdown("""
+    <div class="footer">
+        <strong>CustomerIQ</strong> · Turning Customer Data Into Intelligence
+    </div>
+    """, unsafe_allow_html=True)
 
     st.stop()
 
 
-# Process the uploaded data.
-# Streamlit reruns this section when the cluster count changes.
+# =========================================================
+# DATA PROCESSING
+# =========================================================
+
 try:
+
     file_bytes = uploaded_file.getvalue()
 
-    # Use file content as well as settings to detect changed uploads.
-    import hashlib
-
     upload_hash = hashlib.md5(file_bytes).hexdigest()
+
     analysis_key = f"{upload_hash}_{n_clusters}"
 
     if st.session_state.get("analysis_key") != analysis_key:
 
-        with st.spinner("Cleaning data and discovering customer segments..."):
-
-            from io import BytesIO
+        with st.spinner("◈ CustomerIQ is analysing your retail data..."):
 
             file_copy = BytesIO(file_bytes)
             file_copy.name = uploaded_file.name
@@ -225,13 +700,20 @@ try:
 
 except Exception as error:
 
-    st.error("Unable to process the uploaded dataset.")
+    st.error("CustomerIQ could not process this dataset.")
+
     st.exception(error)
+
+    st.info(
+        "Check that the uploaded file contains the required retail columns "
+        "and is a valid Excel or CSV file."
+    )
+
     st.stop()
 
 
 # =========================================================
-# EXTRACT ANALYSIS RESULTS
+# EXTRACT RESULTS
 # =========================================================
 
 cleaned_data = results["cleaned_data"]
@@ -241,11 +723,14 @@ cluster_summary = results["cluster_summary"]
 silhouette = results["silhouette"]
 
 total_revenue = cleaned_data["TotalAmount"].sum()
+
 total_transactions = cleaned_data["InvoiceNo"].nunique()
+
 total_customers = segmented["CustomerID"].nunique()
+
 average_order_value = (
     total_revenue / total_transactions
-    if total_transactions else 0
+    if total_transactions > 0 else 0
 )
 
 segment_counts = (
@@ -255,50 +740,104 @@ segment_counts = (
     .reset_index(name="Customers")
 )
 
-st.caption(f"Dataset: {st.session_state.source_name}")
+segment_table = (
+    segmented.groupby("Segment")
+    .agg(
+        Customers=("CustomerID", "nunique"),
+        Average_Recency=("Recency", "mean"),
+        Average_Frequency=("Frequency", "mean"),
+        Average_Monetary=("Monetary", "mean")
+    )
+    .reset_index()
+)
 
 
 # =========================================================
-# KEY PERFORMANCE INDICATORS
+# DATASET STATUS BAR
 # =========================================================
 
-st.markdown("## Business Overview")
+st.markdown(
+    f"""
+    <div style="
+        display:flex;
+        justify-content:space-between;
+        align-items:center;
+        flex-wrap:wrap;
+        gap:10px;
+        background:#101916;
+        border:1px solid rgba(83,245,161,0.15);
+        border-radius:10px;
+        padding:12px 16px;
+        margin-bottom:20px;
+    ">
+        <span style="font-size:12px;color:#a9bdb0;">
+            📁 {st.session_state.source_name}
+        </span>
+        <span style="font-size:11px;color:#53f5a1;font-weight:700;">
+            ● ANALYSIS COMPLETED
+        </span>
+    </div>
+    """,
+    unsafe_allow_html=True
+)
+
+
+# =========================================================
+# KPI DASHBOARD
+# =========================================================
+
+section_heading(
+    "Business Overview",
+    "Your retail performance at a glance."
+)
 
 m1, m2, m3, m4 = st.columns(4)
 
-m1.metric(
-    "Total Revenue",
-    f"£{total_revenue:,.2f}"
-)
+with m1:
+    kpi_card(
+        "💰",
+        "Total Revenue",
+        f"£{total_revenue:,.0f}",
+        "Total recorded sales"
+    )
 
-m2.metric(
-    "Total Customers",
-    f"{total_customers:,}"
-)
+with m2:
+    kpi_card(
+        "👥",
+        "Total Customers",
+        f"{total_customers:,}",
+        "Unique customer profiles"
+    )
 
-m3.metric(
-    "Transactions",
-    f"{total_transactions:,}"
-)
+with m3:
+    kpi_card(
+        "🧾",
+        "Transactions",
+        f"{total_transactions:,}",
+        "Unique invoices"
+    )
 
-m4.metric(
-    "Average Order Value",
-    f"£{average_order_value:,.2f}"
-)
-
-st.markdown("---")
+with m4:
+    kpi_card(
+        "📦",
+        "Average Order Value",
+        f"£{average_order_value:,.2f}",
+        "Revenue per invoice"
+    )
 
 
 # =========================================================
-# DASHBOARD TABS
+# DASHBOARD NAVIGATION
 # =========================================================
+
+st.markdown("<br>", unsafe_allow_html=True)
 
 tab1, tab2, tab3, tab4, tab5 = st.tabs([
-    "🏠 Overview",
-    "👥 Customer Segments",
-    "📊 RFM Analysis",
-    "📈 Visual Analytics",
-    "📥 Export Reports"
+    "◈ Overview",
+    "♙ Customer Segments",
+    "⌁ RFM Intelligence",
+    "✧ Visual Analytics",
+    "⇩ Export Reports"
 ])
 
 
@@ -308,33 +847,34 @@ tab1, tab2, tab3, tab4, tab5 = st.tabs([
 
 with tab1:
 
-    st.markdown("## Business Performance Overview")
+    section_heading(
+        "Performance Intelligence",
+        "Explore revenue distribution and customer composition."
+    )
 
     col1, col2 = st.columns(2)
 
     with col1:
 
-        st.markdown("### Customer Segment Distribution")
-
         fig = px.pie(
             segment_counts,
             names="Segment",
             values="Customers",
-            hole=0.55,
-            title="Customer Distribution"
+            hole=0.62,
+            color_discrete_sequence=SEGMENT_COLORS,
+            title="Customer Segment Distribution"
         )
 
-        fig.update_layout(
-            template="plotly_dark",
-            paper_bgcolor="rgba(0,0,0,0)",
-            plot_bgcolor="rgba(0,0,0,0)"
+        fig.update_traces(
+            textposition="outside",
+            textinfo="percent"
         )
+
+        fig = style_chart(fig)
 
         st.plotly_chart(fig, use_container_width=True)
 
     with col2:
-
-        st.markdown("### Revenue by Country")
 
         country_revenue = (
             cleaned_data.groupby("Country")["TotalAmount"]
@@ -349,6 +889,8 @@ with tab1:
             x="TotalAmount",
             y="Country",
             orientation="h",
+            color="TotalAmount",
+            color_continuous_scale=["#153b29", "#53f5a1"],
             title="Top 10 Countries by Revenue",
             labels={
                 "TotalAmount": "Revenue (£)",
@@ -356,21 +898,27 @@ with tab1:
             }
         )
 
-        fig.update_layout(
-            template="plotly_dark",
-            paper_bgcolor="rgba(0,0,0,0)",
-            plot_bgcolor="rgba(0,0,0,0)",
-            yaxis={"categoryorder": "total ascending"}
-        )
+        fig.update_layout(coloraxis_showscale=False)
+
+        fig.update_yaxes(categoryorder="total ascending")
+
+        fig = style_chart(fig)
 
         st.plotly_chart(fig, use_container_width=True)
 
-    st.markdown("### Monthly Revenue Trend")
+    st.markdown("---")
+
+    section_heading(
+        "Revenue Timeline",
+        "Monthly retail revenue performance across the dataset."
+    )
 
     monthly_revenue = cleaned_data.copy()
 
     monthly_revenue["Month"] = (
-        monthly_revenue["InvoiceDate"].dt.to_period("M").astype(str)
+        monthly_revenue["InvoiceDate"]
+        .dt.to_period("M")
+        .astype(str)
     )
 
     monthly_revenue = (
@@ -379,21 +927,20 @@ with tab1:
         .reset_index()
     )
 
-    fig = px.line(
+    fig = px.area(
         monthly_revenue,
         x="Month",
         y="TotalAmount",
         markers=True,
-        title="Monthly Revenue"
+        title="Monthly Revenue Evolution"
     )
 
-    fig.update_layout(
-        template="plotly_dark",
-        paper_bgcolor="rgba(0,0,0,0)",
-        plot_bgcolor="rgba(0,0,0,0)",
-        xaxis_title="Month",
-        yaxis_title="Revenue (£)"
+    fig.update_traces(
+        line=dict(color="#53f5a1", width=3),
+        fillcolor="rgba(83,245,161,0.12)"
     )
+
+    fig = style_chart(fig, height=400)
 
     st.plotly_chart(fig, use_container_width=True)
 
@@ -404,119 +951,141 @@ with tab1:
 
 with tab2:
 
-    st.markdown("## Customer Segmentation")
-
-    st.write(
-        "Customers are grouped using their purchasing behaviour "
-        "and RFM characteristics."
-    )
-
-    segment_table = (
-        segmented.groupby("Segment")
-        .agg(
-            Customers=("CustomerID", "nunique"),
-            Average_Recency=("Recency", "mean"),
-            Average_Frequency=("Frequency", "mean"),
-            Average_Monetary=("Monetary", "mean")
-        )
-        .reset_index()
+    section_heading(
+        "Customer Segmentation",
+        "Discover how your customers behave and contribute to revenue."
     )
 
     col1, col2 = st.columns(2)
 
     with col1:
 
-        st.markdown("### Customer Frequency vs Spending")
-
         fig = px.scatter(
             segmented,
             x="Frequency",
             y="Monetary",
             color="Segment",
+            color_discrete_sequence=SEGMENT_COLORS,
             hover_data=["CustomerID", "Recency"],
-            title="Customer Purchasing Behaviour"
+            title="Purchase Frequency vs Customer Spending"
         )
 
-        fig.update_layout(
-            template="plotly_dark",
-            paper_bgcolor="rgba(0,0,0,0)",
-            plot_bgcolor="rgba(0,0,0,0)"
+        fig.update_traces(
+            marker=dict(size=8, opacity=0.75)
         )
+
+        fig = style_chart(fig)
 
         st.plotly_chart(fig, use_container_width=True)
 
     with col2:
 
-        st.markdown("### Customers per Segment")
-
         fig = px.bar(
-            segment_table,
-            x="Segment",
-            y="Customers",
+            segment_table.sort_values("Customers", ascending=True),
+            x="Customers",
+            y="Segment",
+            orientation="h",
             color="Segment",
-            title="Segment Size"
+            color_discrete_sequence=SEGMENT_COLORS,
+            title="Customers Across Segments"
         )
 
-        fig.update_layout(
-            template="plotly_dark",
-            paper_bgcolor="rgba(0,0,0,0)",
-            plot_bgcolor="rgba(0,0,0,0)",
-            showlegend=False
-        )
+        fig.update_layout(showlegend=False)
+
+        fig = style_chart(fig)
 
         st.plotly_chart(fig, use_container_width=True)
 
-    st.markdown("### Segment Performance Summary")
+    st.markdown("---")
+
+    section_heading(
+        "Segment Performance",
+        "Compare the average customer behaviour across discovered groups."
+    )
+
+    display_table = segment_table.rename(columns={
+        "Average_Recency": "Avg. Recency",
+        "Average_Frequency": "Avg. Frequency",
+        "Average_Monetary": "Avg. Monetary"
+    })
 
     st.dataframe(
-        segment_table.round(2),
+        display_table.round(2),
         use_container_width=True,
         hide_index=True
     )
 
+    st.markdown("### Segment Profiles")
+
+    for _, row in segment_table.iterrows():
+
+        with st.expander(f"◈ {row['Segment']} · {int(row['Customers']):,} customers"):
+
+            a, b, c = st.columns(3)
+
+            a.metric("Average Recency", f"{row['Average_Recency']:.1f} days")
+
+            b.metric("Average Frequency", f"{row['Average_Frequency']:.1f}")
+
+            c.metric("Average Monetary", f"£{row['Average_Monetary']:,.2f}")
+
 
 # =========================================================
-# TAB 3 — RFM ANALYSIS
+# TAB 3 — RFM INTELLIGENCE
 # =========================================================
 
 with tab3:
 
-    st.markdown("## RFM Customer Analysis")
-
-    st.write(
-        "RFM helps evaluate customers using three important dimensions:"
+    section_heading(
+        "RFM Intelligence",
+        "Understand customer value through Recency, Frequency and Monetary metrics."
     )
 
-    col1, col2, col3 = st.columns(3)
+    a, b, c = st.columns(3)
 
-    col1.metric("Recency", "Last Purchase")
-    col2.metric("Frequency", "Purchase Count")
-    col3.metric("Monetary", "Total Spending")
+    a.markdown("""
+    <div class="info-panel">
+        <h3>◷ Recency</h3>
+        <p>How recently a customer made a purchase.</p>
+    </div>
+    """, unsafe_allow_html=True)
 
-    st.markdown("### RFM Distribution")
+    b.markdown("""
+    <div class="info-panel">
+        <h3>↻ Frequency</h3>
+        <p>How often a customer makes purchases.</p>
+    </div>
+    """, unsafe_allow_html=True)
 
-    rfm_metric = st.selectbox(
-        "Choose RFM Metric",
+    c.markdown("""
+    <div class="info-panel">
+        <h3>£ Monetary</h3>
+        <p>How much a customer spends.</p>
+    </div>
+    """, unsafe_allow_html=True)
+
+    st.markdown("---")
+
+    selected_metric = st.selectbox(
+        "Select an RFM dimension",
         ["Recency", "Frequency", "Monetary"]
     )
 
     fig = px.histogram(
         segmented,
-        x=rfm_metric,
+        x=selected_metric,
         color="Segment",
+        color_discrete_sequence=SEGMENT_COLORS,
         nbins=40,
-        title=f"Customer {rfm_metric} Distribution"
+        title=f"{selected_metric} Distribution Across Customers",
+        marginal="box"
     )
 
-    fig.update_layout(
-        template="plotly_dark",
-        paper_bgcolor="rgba(0,0,0,0)",
-        plot_bgcolor="rgba(0,0,0,0)"
-    )
+    fig = style_chart(fig, height=420)
 
     st.plotly_chart(fig, use_container_width=True)
 
-    st.markdown("### Average RFM Values by Segment")
+    st.markdown("### Average RFM Profile")
 
     rfm_summary = (
         segmented.groupby("Segment")[
@@ -540,9 +1109,10 @@ with tab3:
 
 with tab4:
 
-    st.markdown("## Advanced Visual Analytics")
-
-    st.markdown("### 3D Customer Segmentation")
+    section_heading(
+        "Advanced Visual Analytics",
+        "Explore the structure and quality of your customer clusters."
+    )
 
     fig = px.scatter_3d(
         segmented,
@@ -550,34 +1120,65 @@ with tab4:
         y="Frequency",
         z="Monetary",
         color="Segment",
+        color_discrete_sequence=SEGMENT_COLORS,
         hover_data=["CustomerID"],
-        title="3D RFM Customer Clusters"
+        title="Three-Dimensional Customer Cluster Map"
     )
 
     fig.update_layout(
         template="plotly_dark",
-        paper_bgcolor="rgba(0,0,0,0)"
+        paper_bgcolor="rgba(0,0,0,0)",
+        height=600,
+        margin=dict(l=0, r=0, t=60, b=0),
+        scene=dict(
+            bgcolor="rgba(0,0,0,0)",
+            xaxis=dict(
+                title="Recency",
+                gridcolor="rgba(83,245,161,0.12)"
+            ),
+            yaxis=dict(
+                title="Frequency",
+                gridcolor="rgba(83,245,161,0.12)"
+            ),
+            zaxis=dict(
+                title="Monetary",
+                gridcolor="rgba(83,245,161,0.12)"
+            )
+        )
     )
 
     st.plotly_chart(fig, use_container_width=True)
 
-    st.markdown("### Clustering Model Evaluation")
+    st.markdown("---")
+
+    section_heading(
+        "Model Performance",
+        "Review the selected clustering configuration."
+    )
 
     col1, col2 = st.columns(2)
 
-    col1.metric(
-        "Number of Clusters",
-        str(n_clusters)
-    )
+    with col1:
 
-    col2.metric(
-        "Silhouette Score",
-        f"{silhouette:.3f}"
-    )
+        kpi_card(
+            "◈",
+            "Active Clusters",
+            str(n_clusters),
+            "K-Means configuration"
+        )
 
-    st.caption(
-        "The silhouette score measures how well-separated the clusters are. "
-        "A higher score generally indicates better-defined clusters."
+    with col2:
+
+        kpi_card(
+            "✧",
+            "Silhouette Score",
+            f"{silhouette:.3f}",
+            "Cluster separation metric"
+        )
+
+    st.info(
+        "The silhouette score evaluates how well-separated the clusters are. "
+        "It is a clustering-quality measure, not a measure of business profitability."
     )
 
     st.markdown("### Cluster Summary")
@@ -594,45 +1195,58 @@ with tab4:
 
 with tab5:
 
-    st.markdown("## Download Analysis Reports")
-
-    st.write(
-        "Export your customer segmentation results for "
-        "further analysis and business reporting."
+    section_heading(
+        "Export Intelligence Reports",
+        "Download your analytical results for further exploration."
     )
 
-    report1, report2, report3 = st.columns(3)
+    col1, col2, col3 = st.columns(3)
 
-    with report1:
+    with col1:
 
-        st.markdown("### Customer Segments")
+        st.markdown("""
+        <div class="info-panel">
+            <h3>👥 Customer Segments</h3>
+            <p>Customer-level clustering results and segment labels.</p>
+        </div>
+        """, unsafe_allow_html=True)
 
         st.download_button(
-            "⬇️ Download Segmented Customers",
+            "⬇ Download Customer Segments",
             data=segmented.to_csv(index=False).encode("utf-8"),
             file_name="customer_segments.csv",
             mime="text/csv",
             use_container_width=True
         )
 
-    with report2:
+    with col2:
 
-        st.markdown("### RFM Report")
+        st.markdown("""
+        <div class="info-panel">
+            <h3>📊 RFM Report</h3>
+            <p>Customer recency, frequency and monetary measurements.</p>
+        </div>
+        """, unsafe_allow_html=True)
 
         st.download_button(
-            "⬇️ Download RFM Report",
+            "⬇ Download RFM Report",
             data=rfm.to_csv(index=False).encode("utf-8"),
             file_name="customer_rfm_analysis.csv",
             mime="text/csv",
             use_container_width=True
         )
 
-    with report3:
+    with col3:
 
-        st.markdown("### Segment Summary")
+        st.markdown("""
+        <div class="info-panel">
+            <h3>◈ Segment Summary</h3>
+            <p>Aggregated performance information for customer clusters.</p>
+        </div>
+        """, unsafe_allow_html=True)
 
         st.download_button(
-            "⬇️ Download Segment Summary",
+            "⬇ Download Segment Summary",
             data=cluster_summary.to_csv(index=False).encode("utf-8"),
             file_name="segment_summary.csv",
             mime="text/csv",
@@ -641,7 +1255,10 @@ with tab5:
 
     st.markdown("---")
 
-    st.markdown("### Preview Segmented Customer Data")
+    section_heading(
+        "Customer Data Preview",
+        "Preview the first 100 classified customer records."
+    )
 
     st.dataframe(
         segmented.head(100),
@@ -656,7 +1273,8 @@ with tab5:
 
 st.markdown("""
 <div class="footer">
-    CustomerIQ · Customer Segmentation & Analytics<br>
-    Built with Python, Machine Learning, Streamlit and Plotly
+    <strong>◈ CustomerIQ</strong><br><br>
+    CUSTOMER SEGMENTATION & ANALYTICS<br>
+    Powered by Python · Machine Learning · Streamlit · Plotly
 </div>
 """, unsafe_allow_html=True)
